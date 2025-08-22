@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Battle Royale of Shame — Cinematic Chaos</title>
+<style>
+:root{
+  --bg:#0a0a0c; --panel:#141418; --ink:#ececec;
+  --gore:#a30312; --gore2:#4c0108; --accent:#ffcc00; --ash:#9a9a9a;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0; color:var(--ink); background:var(--bg);
+  font-family:Inter,Segoe UI,Roboto,system-ui,Arial,sans-serif;
+  overflow:hidden;
+}
+
+/* Header */
+.header{padding:12px 10px 6px; text-align:center}
+h1{margin:0; font-weight:900; letter-spacing:.5px; color:var(--gore);
+  text-shadow:0 0 24px #000, 0 0 6px var(--gore2)}
+.sub{margin-top:4px; opacity:.85; font-size:.92rem}
+
+/* Layout */
+.shell{
+  height:calc(100% - 74px);
+  display:grid; gap:12px; grid-template-columns: 1.5fr 1fr;
+  padding:12px; max-width:1600px; margin:0 auto;
+}
+@media (max-width: 980px){
+  .shell{grid-template-columns:1fr; grid-template-rows:auto auto}
+}
+.panel{
+  background:var(--panel); border:1px solid #232327; border-radius:14px;
+  overflow:hidden; position:relative; box-shadow:inset 0 0 36px #000;
+}
+
+/* Arena + backgrounds */
+.arenaWrap{min-height:420px}
+.bg{
+  position:absolute; inset:0; z-index:0; pointer-events:none; transition:opacity .7s ease, filter 2s ease;
+  background:
+   radial-gradient(70% 110% at 50% 100%, rgba(0,0,0,.85), transparent 65%),
+   linear-gradient(#131317, #0a0a0c 65%, #070709);
+}
+.bg.a1{background:
+   radial-gradient(70% 110% at 50% 100%, rgba(0,0,0,.85), transparent 65%),
+   radial-gradient(60% 60% at 20% 15%, rgba(163,3,18,.12), transparent 60%),
+   linear-gradient(#1a1412, #0b0a0a 65%, #070709);}
+.bg.a2{background:
+   radial-gradient(70% 110% at 50% 100%, rgba(0,0,0,.85), transparent 65%),
+   radial-gradient(60% 60% at 70% 10%, rgba(255,160,20,.12), transparent 60%),
+   linear-gradient(#21170f,#0c0b0b 70%, #070709);}
+.bg.a3{background:
+   radial-gradient(70% 110% at 50% 100%, rgba(0,0,0,.85), transparent 65%),
+   radial-gradient(60% 60% at 40% 8%, rgba(200,200,220,.10), transparent 60%),
+   linear-gradient(#14161a,#0b0c0e 70%, #070709);}
+.bg.a4{background:
+   radial-gradient(70% 110% at 50% 100%, rgba(0,0,0,.85), transparent 65%),
+   radial-gradient(60% 60% at 30% 70%, rgba(255,80,0,.10), transparent 60%),
+   linear-gradient(#180e0b,#0a0909 70%, #070709);}
+.bg.a5{background:
+   radial-gradient(70% 110% at 50% 100%, rgba(0,0,0,.85), transparent 65%),
+   radial-gradient(60% 60% at 80% 60%, rgba(120,140,160,.10), transparent 60%),
+   linear-gradient(#16171a,#0b0c0e 70%, #070709);}
+.heat{
+  position:absolute; inset:-30% -10%; z-index:1; pointer-events:none; opacity:.28;
+  background:
+    radial-gradient(60% 18% at 50% 70%, rgba(255,150,30,.45), transparent 65%),
+    radial-gradient(60% 18% at 46% 78%, rgba(255,110,0,.32), transparent 70%);
+  filter:blur(22px);
+  animation:heat 6s ease-in-out infinite;
+}
+@keyframes heat{0%{transform:translateY(0)}50%{transform:translateY(-12px)}100%{transform:translateY(0)}}
+
+canvas.ash, canvas.fx{position:absolute; inset:0; display:block; width:100%; height:100%; z-index:2; pointer-events:none}
+.stage{position:absolute; inset:0; z-index:3; overflow:hidden}
+
+/* HUD */
+.hud{position:absolute; left:10px; bottom:10px; z-index:6; display:flex; gap:8px; flex-wrap:wrap}
+button{
+  background:linear-gradient(180deg,#2a2a2e,#202024);
+  color:#f2f2f2; border:1px solid #34343a; border-radius:10px;
+  padding:8px 12px; cursor:pointer; font-weight:800; letter-spacing:.3px;
+  box-shadow:0 1px 0 #000, inset 0 0 12px #0b0b0c;
+}
+button:hover{filter:brightness(1.07)}
+button.danger{background:linear-gradient(180deg,#5b020a,#3a0107); border-color:#4a0108}
+
+/* Global FX */
+.flash{position:absolute; inset:0; z-index:5; background:radial-gradient(circle at 50% 50%, rgba(255,255,255,.9), transparent 55%); opacity:0; pointer-events:none}
+.flash.show{animation:flash .22s ease}
+@keyframes flash{0%{opacity:.95}100%{opacity:0}}
+.shake{animation:shake .35s cubic-bezier(.36,.07,.19,.97)}
+@keyframes shake{10%,90%{transform:translate3d(-1px,0,0)}20%,80%{transform:translate3d(2px,0,0)}30%,50%,70%{transform:translate3d(-4px,0,0)}40%,60%{transform:translate3d(4px,0,0)}}
+
+/* Blood splatter overlay */
+.splatter{
+  position:absolute; inset:0; z-index:4; pointer-events:none; opacity:.85; display:none;
+  background:
+    radial-gradient(ellipse at 30% 20%, rgba(163,3,18,.95), transparent 55%),
+    radial-gradient(ellipse at 70% 60%, rgba(163,3,18,.85), transparent 60%),
+    radial-gradient(ellipse at 10% 90%, rgba(163,3,18,.7), transparent 50%),
+    radial-gradient(circle at 85% 15%, rgba(163,3,18,.6), transparent 40%);
+  mix-blend-mode:multiply;
+}
+.splatter.show{display:block; animation:splatter .6s cubic-bezier(.2,.9,.1,1) forwards}
+@keyframes splatter{0%{transform:scale(.2) rotate(-10deg)}70%{transform:scale(1.15) rotate(8deg)}100%{transform:scale(1) rotate(0)}}
+
+/* Fighters */
+.fighter{
+  position:absolute; width:96px; transform:translate(-50%,-50%);
+  display:flex; flex-direction:column; align-items:center; gap:6px; will-change:transform,filter,opacity;
+}
+.sprite{
+  width:96px; height:96px; border-radius:10px; overflow:hidden; background:#0c0c0e;
+  border:1px solid #26262a; box-shadow:0 6px 20px rgba(0,0,0,.6); position:relative;
+}
+.sprite img{width:100%; height:100%; object-fit:cover; filter:contrast(1.05) saturate(1.05)}
+/* placeholder portrait (if no img) */
+.sprite svg{width:100%; height:100%; display:block}
+.name{font-weight:900; font-size:.9rem; text-shadow:0 2px 6px #000}
+.tag{font-size:.72rem; opacity:.75}
+.alive .sprite{animation:idle 2.2s ease-in-out infinite}
+@keyframes idle{0%{transform:translateY(0)}50%{transform:translateY(-3px)}100%{transform:translateY(0)}}
+.dead .sprite{filter:grayscale(100%) contrast(.75) brightness(.65); opacity:.35}
+.dead .name{opacity:.55}
+.hitFlash{animation:hit .22s ease}
+@keyframes hit{from{filter:brightness(2)} to{filter:brightness(1)}}
+.fall{animation:fall .8s ease forwards}
+@keyframes fall{to{transform:translate(-50%,-6%) rotate(14deg); opacity:.08}}
+
+/* Sidebar */
+.side{display:flex; flex-direction:column; padding:12px; gap:12px}
+.box{
+  background:#121214; border-radius:10px; border:1px solid #202024; padding:10px; min-height:120px;
+}
+.box h3{margin:0 0 6px 0; font-size:1rem; opacity:.92}
+.scroll{max-height:38vh; overflow:auto}
+@media (max-width:980px){ .scroll{max-height:28vh} }
+.entry{margin:8px 0; line-height:1.25rem; animation:pop .25s ease}
+.entry b{color:#fff}
+.kill{color:var(--gore); text-shadow:0 0 8px rgba(163,3,18,.5); background:rgba(80,0,0,.25); border-left:4px solid var(--gore); padding:6px 8px; border-radius:6px}
+@keyframes pop{from{transform:scale(.98); opacity:0} to{transform:scale(1); opacity:1}}
+
+/* Rankings */
+.rankList{list-style:none; margin:0; padding:0}
+.rankItem{
+  display:flex; align-items:center; gap:10px; padding:8px 10px; margin:6px 0;
+  background:linear-gradient(90deg, rgba(163,3,18,.18), transparent 60%);
+  border-left:4px solid var(--gore); border-radius:8px; opacity:0; transform:translateX(-8px);
+}
+.rankItem.reveal{animation:slideIn .45s ease forwards}
+@keyframes slideIn{to{opacity:1; transform:none}}
+.rankNum{font-weight:900; min-width:42px}
+.mini{
+  width:44px; height:44px; object-fit:cover; border-radius:6px; border:1px solid #2a2a2e;
+  filter:grayscale(100%) contrast(.85);
+}
+.winner{background:linear-gradient(90deg, rgba(255,204,0,.18), rgba(163,3,18,.15)); border-left-color:var(--accent)}
+.crown{width:32px; height:32px; display:inline-block; margin-left:auto; filter:drop-shadow(0 0 10px #000);
+  background: conic-gradient(from 0deg, var(--accent) 0 100%);
+  -webkit-mask:
+    radial-gradient(circle 8px at 15% 35%, #000 98%, transparent) no-repeat,
+    radial-gradient(circle 8px at 50% 10%, #000 98%, transparent) no-repeat,
+    radial-gradient(circle 8px at 85% 35%, #000 98%, transparent) no-repeat,
+    linear-gradient(#000 0 0) no-repeat;
+  -webkit-mask-size:16px 16px,16px 16px,16px 16px,100% 70%;
+  -webkit-mask-position: 8% 8%, calc(50% - 8px) 0%, 76% 8%, 0 30%;
+}
+.slam{animation:crownSlam .55s cubic-bezier(.25,1.25,.2,1) forwards}
+@keyframes crownSlam{0%{transform: translateY(-140px) scale(1.3) rotate(-8deg)}70%{transform: translateY(6px) scale(.96)}100%{transform: translateY(0) scale(1)}}
+
+.foot{padding:8px 12px; text-align:center; opacity:.75; font-size:.85rem}
+</style>
+</head>
+<body>
+  <div class="header">
+    <h1>Battle Royale of Shame</h1>
+    <div class="sub">Cinematic chaos • post-apocalypse • gory & random • 1st = winner, 10th = first out</div>
+  </div>
+
+  <div class="shell">
+    <!-- Arena -->
+    <section class="panel arenaWrap" id="arenaPanel">
+      <div class="bg" id="bg"></div>
+      <div class="heat"></div>
+      <canvas id="ash" class="ash"></canvas>
+      <canvas id="fx" class="fx"></canvas>
+      <div id="stage" class="stage" aria-label="combat arena"></div>
+
+      <div class="hud">
+        <button id="pauseBtn">Pause</button>
+        <button id="resetBtn" class="danger">Reset</button>
+      </div>
+      <div class="flash" id="flash"></div>
+      <div class="splatter" id="splatter"></div>
+    </section>
+
+    <!-- Sidebar -->
+    <aside class="panel side">
+      <div class="box">
+        <h3>Kill Log</h3>
+        <div id="log" class="scroll" aria-live="polite"></div>
+      </div>
+      <div class="box">
+        <h3>Final Rankings</h3>
+        <ol id="rankList" class="rankList scroll"></ol>
+      </div>
+    </aside>
+  </div>
+
+  <div class="foot">
+    <small>To add portraits later, set <code>img</code> for each player (e.g., <code>img:"images/kidd.png"</code>). Kidd is the only female.</small>
+  </div>
+
+<script>
+/* ============ Config ============ */
+const PLAYERS = [
+  { name:"Kidd",   tag:"(F)", img:"" }, // sexy female warrior
+  { name:"Neal",   img:"" },
+  { name:"Smith",  img:"" },
+  { name:"Wright", img:"" },
+  { name:"Meeks",  img:"" },
+  { name:"Shrew",  img:"" },
+  { name:"Shinn",  img:"" },
+  { name:"Daughtry", img:"" },
+  { name:"BB", img:"" },
+  { name:"LB", img:"" },
+];
+
+const BG_CLASSES = ["a1","a2","a3","a4","a5"]; // rotating post-apoc palettes
+
+const WEAPONS = [
+  "rusted machete","jagged scrap spear","spiked bat","sawed-off shotgun",
+  "broken axe head","Molotov","hooked chain","crossbow",
+  "cracked warhammer","dual chipped knives","sharpened rebar","shovel"
+];
+const ENV_HAZARDS = [
+  "collapsing scaffold","barbed wire snare","exploding fuel drum","pit of spikes",
+  "rolling firestorm","falling concrete slab","hidden bear trap","shattered glass field"
+];
+const HAND_TO_HAND = ["neck snap","ash-choke","skull crush","spine slam","throat rip"];
+
+const LINES = {
+  weapon: [
+    (k,v,w)=>`${k} hacks ${v} apart with a ${w}; the dust drinks deep.`,
+    (k,v,w)=>`${k} drives a ${w} through ${v}'s ribs — wet crunch, then quiet.`,
+    (k,v,w)=>`${k} pulps ${v}'s skull with a ${w}; red mist hangs in the heat.`,
+    (k,v,w)=>`${k} carves ${v} open; the ${w} doesn’t stop biting.`,
+    (k,v,w)=>`${k} chains ${v} with the ${w} and keeps swinging.`
+  ],
+  hazard: [
+    (k,v,h)=>`${v} stumbles into a ${h}; ${k} watches the twitching stop.`,
+    (k,v,h)=>`${k} boots ${v} into a ${h}. The arena goes silent.`,
+    (k,v,h)=>`${v} meets a ${h}. Bones sing, then snap.`
+  ],
+  hand: [
+    (k,v,a)=>`${k} takes ${v} down: ${a}. It ends ugly.`,
+    (k,v,a)=>`${k} locks in a ${a}; ${v} fades into the dirt.`,
+    (k,v,a)=>`${v} swings; ${k} answers with ${a}. Crimson dust.`
+  ]
+};
+
+/* ============ DOM refs ============ */
+const stage = document.getElementById("stage");
+const logEl = document.getElementById("log");
+const rankList = document.getElementById("rankList");
+const pauseBtn = document.getElementById("pauseBtn");
+const resetBtn = document.getElementById("resetBtn");
+const bg = document.getElementById("bg");
+const ashCanvas = document.getElementById("ash");
+const fxCanvas = document.getElementById("fx");
+const flash = document.getElementById("flash");
+const splatter = document.getElementById("splatter");
+const arenaPanel = document.getElementById("arenaPanel");
+
+/* ============ State ============ */
+let fighters = [];
+let alive = [];
+let dead = [];
+let paused = false;
+let round = 0;
+let killTimer = null;
+let bgTimer = null;
+let moveTimer = null;
+
+/* ============ Fighter ============ */
+class Fighter{
+  constructor(data,x,y){
+    this.name = data.name;
+    this.img = data.img;
+    this.tag = data.tag||"";
+    this.alive = true;
+
+    const el = document.createElement("div");
+    el.className="fighter alive";
+    el.style.left = x+"%";
+    el.style.top = y+"%";
+    el.innerHTML = `
+      <div class="sprite">
+        ${this.img ? `<img src="${this.img}" alt="${this.name}">` : placeholderSVG(this.name)}
+      </div>
+      <div class="name">${this.name}</div>
+      <div class="tag">${this.tag}</div>`;
+    stage.appendChild(el);
+    this.el = el;
+  }
+  jitterMove(){
+    if(!this.alive) return;
+    const dx = (Math.random()*10 - 5);
+    const dy = (Math.random()*10 - 5);
+    const x = Math.min(95, Math.max(5, parseFloat(this.el.style.left) + dx));
+    const y = Math.min(90, Math.max(10, parseFloat(this.el.style.top) + dy));
+    this.el.style.left = x+"%";
+    this.el.style.top = y+"%";
+    this.el.querySelector(".sprite").classList.add("hitFlash");
+    setTimeout(()=>this.el.querySelector(".sprite").classList.remove("hitFlash"),150);
+  }
+  kill(){
+    this.alive=false;
+    this.el.classList.remove("alive");
+    this.el.classList.add("dead","fall");
+  }
+}
+
+/* ============ Utils ============ */
+function rand(arr){return arr[Math.floor(Math.random()*arr.length)]}
+function placeholderSVG(name){
+  const initials = name.split(" ").map(s=>s[0]).join("").slice(0,2).toUpperCase();
+  const bg = name==="Kidd" ? "#8a2be2" : "#333845";
+  return `<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice">
+      <defs><filter id="grain"><feTurbulence type="fractalNoise" baseFrequency="1.2" numOctaves="2" stitchTiles="stitch"></feTurbulence><feColorMatrix type="saturate" values="0"></feColorMatrix><feBlend mode="overlay"></feBlend></filter></defs>
+      <rect width="100" height="100" fill="${bg}" filter="url(#grain)"/>
+      <text x="50" y="58" font-size="36" font-weight="900" fill="#eee" text-anchor="middle">${initials}</text>
+    </svg>`;
+}
+function logKill(text){
+  const e=document.createElement("div");
+  e.className="entry kill";
+  e.innerHTML=text;
+  logEl.prepend(e);
+}
+function crown(el){
+  const c=document.createElement("span");
+  c.className="crown slam";
+  el.appendChild(c);
+}
+function flashAndShake(){
+  flash.classList.add("show");
+  arenaPanel.classList.add("shake");
+  setTimeout(()=>flash.classList.remove("show"),220);
+  setTimeout(()=>arenaPanel.classList.remove("shake"),350);
+}
+function bloodBurst(){
+  splatter.classList.remove("show");
+  void splatter.offsetWidth; // restart animation
+  splatter.classList.add("show");
+}
+
+/* ============ Background rotation ============ */
+function rotateBackgrounds(){
+  let i=0;
+  bgTimer = setInterval(()=>{
+    bg.className="bg "+BG_CLASSES[i%BG_CLASSES.length];
+    i++;
+  }, 15000);
+}
+
+/* ============ Ash particles (canvas) ============ */
+function startAsh(){
+  const ctx = ashCanvas.getContext("2d");
+  let w,h; function resize(){w=ashCanvas.width=ashCanvas.offsetWidth; h=ashCanvas.height=ashCanvas.offsetHeight}
+  resize(); addEventListener('resize',resize);
+  const particles = Array.from({length:180},()=>({
+    x:Math.random()*w, y:Math.random()*h, r:Math.random()*1.8+0.4, s:Math.random()*0.6+0.2, a:Math.random()*0.6+0.25
+  }));
+  (function loop(){
+    ctx.clearRect(0,0,w,h);
+    particles.forEach(p=>{
+      p.y -= p.s*0.4; p.x += Math.sin(p.y*0.01)*0.2;
+      if(p.y< -10){p.y=h+10; p.x = Math.random()*w}
+      ctx.globalAlpha=p.a; ctx.fillStyle="#b3b3b3"; ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2); ctx.fill();
+    });
+    requestAnimationFrame(loop);
+  })();
+}
+
+/* ============ FX canvas (sparks/blood bits) ============ */
+function burstFX(x,y,color="#a30312"){
+  const ctx = fxCanvas.getContext("2d");
+  let w=fxCanvas.width=fxCanvas.offsetWidth;
+  let h=fxCanvas.height=fxCanvas.offsetHeight;
+  const pts = Array.from({length:20},()=>({
+    x, y, vx:(Math.random()*2-1)*3, vy:(Math.random()*-3-1), life: Math.random()*40+20
+  }));
+  function tick(){
+    ctx.clearRect(0,0,w,h);
+    pts.forEach(p=>{
+      p.x+=p.vx; p.y+=p.vy; p.vy+=0.1; p.life--;
+      ctx.globalAlpha=Math.max(0,p.life/60);
+      ctx.fillStyle=color;
+      ctx.beginPath(); ctx.arc(p.x,p.y,2.2,0,6.28); ctx.fill();
+    });
+    if(pts.some(p=>p.life>0)) requestAnimationFrame(tick);
+  }
+  tick();
+}
+
+/* ============ Engine ============ */
+function init(){
+  clearInterval(killTimer); clearInterval(bgTimer); clearInterval(moveTimer);
+  stage.innerHTML=""; logEl.innerHTML=""; rankList.innerHTML="";
+  fighters=[]; alive=[]; dead=[]; round=0; bg.className="bg";
+
+  // Build fighters, scatter them
+  PLAYERS.forEach((p,i)=>{
+    const f=new Fighter(p, 15+70*Math.random(), 18+64*Math.random());
+    fighters.push(f); alive.push(f);
+  });
+
+  // Background + particles
+  bg.classList.add(rand(BG_CLASSES));
+  rotateBackgrounds();
+  startAsh();
+
+  // Ambient micro-movement
+  moveTimer=setInterval(()=>{
+    alive.forEach(f=>f.jitterMove());
+  }, 1200);
+
+  // Start kills
+  scheduleNextKill();
+}
+
+function scheduleNextKill(){
+  if(paused) return;
+  const delay = 1200 + Math.random()*1600; // chaotic rhythm
+  killTimer = setTimeout(step, delay);
+}
+
+function step(){
+  if(paused){scheduleNextKill(); return;}
+  if(alive.length<=1){ endGame(); return; }
+  round++;
+
+  const killer=rand(alive);
+  let victim=rand(alive); while(victim===killer){victim=rand(alive)}
+  const mode=Math.random();
+  let line="";
+  if(mode<.45){line=rand(LINES.weapon)(killer.name,victim.name,rand(WEAPONS))}
+  else if(mode<.7){line=rand(LINES.hazard)(killer.name,victim.name,rand(ENV_HAZARDS))}
+  else{line=rand(LINES.hand)(killer.name,victim.name,rand(HAND_TO_HAND))}
+
+  // Log + FX
+  logKill(line);
+  victim.kill();
+  const rect = victim.el.getBoundingClientRect();
+  const srect = stage.getBoundingClientRect();
+  const x = rect.left + rect.width/2 - srect.left;
+  const y = rect.top + rect.height/2 - srect.top;
+  burstFX(x,y);
+  flashAndShake();
+  bloodBurst();
+
+  alive=alive.filter(f=>f.alive);
+  dead.push(victim);
+
+  scheduleNextKill();
+}
+
+function endGame(){
+  clearInterval(killTimer); clearInterval(moveTimer);
+
+  // Winner first
+  alive.forEach(w=>{
+    const li=document.createElement("li");
+    li.className="rankItem winner reveal";
+    li.innerHTML=`<span class="rankNum">1st</span>
+      ${miniImg(w)} <b>${w.name}</b> ${w.tag||""} <span class="crown"></span>`;
+    rankList.appendChild(li);
+    crown(li.querySelector(".crown"));
+  });
+  // Then rest in order of death (2..10)
+  dead.forEach((f,i)=>{
+    const li=document.createElement("li");
+    li.className="rankItem reveal";
+    li.style.animationDelay = (i*80)+"ms";
+    li.innerHTML=`<span class="rankNum">${i+2}</span>
+      ${miniImg(f)} ${f.name} ${f.tag||""}`;
+    rankList.appendChild(li);
+  });
+}
+
+function miniImg(f){
+  if(f.img){
+    return `<img src="${f.img}" class="mini" alt="${f.name}">`;
+  }else{
+    const initials = f.name.split(" ").map(s=>s[0]).join("").slice(0,2).toUpperCase();
+    const bg = f.name==="Kidd" ? "#8a2be2" : "#2e3440";
+    const svg = `data:image/svg+xml;utf8,${encodeURIComponent(
+      `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'><rect width='44' height='44' rx='6' ry='6' fill='${bg}'/><text x='22' y='27' fill='#eee' text-anchor='middle' font-weight='900' font-size='16'>${initials}</text></svg>`
+    )}`;
+    return `<img src="${svg}" class="mini" alt="${f.name}">`;
+  }
+}
+
+/* ============ Controls ============ */
+pauseBtn.onclick=()=>{paused=!paused; pauseBtn.textContent=paused?"Resume":"Pause"; if(!paused) scheduleNextKill()};
+resetBtn.onclick=()=>{paused=false; pauseBtn.textContent="Pause"; init()};
+
+/* ============ Boot ============ */
+window.addEventListener('load',()=>{
+  // size canvases once DOM is ready
+  ashCanvas.width = ashCanvas.offsetWidth; ashCanvas.height = ashCanvas.offsetHeight;
+  fxCanvas.width = fxCanvas.offsetWidth; fxCanvas.height = fxCanvas.offsetHeight;
+  init();
+});
+</script>
+</body>
+</html>
